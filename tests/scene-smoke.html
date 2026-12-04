@@ -1,0 +1,43 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>scene-smoke</title>
+<body style="margin:0;background:#000">
+<div id="out">PENDING</div>
+<script type="module">
+  import { createStadiumScene } from '../src/scene/stadium3d.js';
+
+  const scene = createStadiumScene();
+  scene.el.style.position = 'fixed';
+  scene.el.style.inset = '0';
+  scene.el.style.width = '800px';
+  scene.el.style.height = '600px';
+  document.body.appendChild(scene.el);
+  scene.start();
+
+  // wait a few frames so the scene has rendered
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))));
+
+  const canvas = scene.el.querySelector('canvas');
+  const out = document.getElementById('out');
+  if (!canvas) { out.textContent = 'NO_CANVAS'; }
+  else {
+    const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+    const w = canvas.width, h = canvas.height;
+    const px = new Uint8Array(w * h * 4);
+    gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    let nonBlack = 0; const distinct = new Set();
+    for (let i = 0; i < px.length; i += 4) {
+      const r = px[i], g = px[i + 1], b = px[i + 2];
+      if (r + g + b > 24) nonBlack++;
+      if (i % 7919 < 4) distinct.add(r + ',' + g + ',' + b);
+    }
+    const stats = JSON.stringify({
+      w, h, glError: gl.getError(), nonBlack, total: w * h,
+      ratio: +(nonBlack / (w * h)).toFixed(3), distinct: distinct.size,
+      fallback: scene.el.className.includes('fallback'),
+    });
+    out.textContent = stats;
+    console.log('SCENE_STATS ' + stats);
+  }
+  document.title = 'SCENE_DONE';
+</script>

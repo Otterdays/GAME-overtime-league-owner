@@ -1,0 +1,28 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/styles.css"></head>
+<body>
+<div id="app"></div>
+<script type="module">
+  window.addEventListener('error', e => document.body.setAttribute('data-err', 'ERR ' + e.message + ' @ ' + e.filename + ':' + e.lineno));
+  window.addEventListener('unhandledrejection', e => document.body.setAttribute('data-err', 'REJECT ' + (e.reason && (e.reason.message + ' ' + (e.reason.stack || '')))));
+  try {
+    const { createSave, memoryStorage } = await import('/src/core/save.js');
+    const { createApp } = await import('/src/ui/app.js');
+    const { matchScreen } = await import('/src/ui/matchScreen.js');
+    const { myNextFixture } = await import('/src/core/league.js');
+    const app = createApp(document.getElementById('app'), memoryStorage());
+    const save = createSave(app.storage, { seed: 4242, world: {} });
+    app.setSave(save);
+    const fx = myNextFixture(save.league);
+    app.route = 'match'; app.params = { fixtureId: fx.id };
+    matchScreen(app);
+    // begin the match programmatically
+    document.querySelector('#matchRoot .overlay button')?.click();
+    await new Promise(r => setTimeout(r, 800));
+    const canvas = document.querySelector('#matchRoot canvas');
+    document.body.setAttribute('data-canvas', canvas ? canvas.width + 'x' + canvas.height : 'none');
+    document.body.setAttribute('data-pixels', canvas ? String(canvas.toDataURL('image/png').length) : '0');
+    document.body.setAttribute('data-hud', (document.querySelector('#matchRoot .score')?.textContent || '').trim());
+    document.body.setAttribute('data-app-len', String(document.getElementById('app').innerHTML.length));
+  } catch (e) { document.body.setAttribute('data-err', 'IMPORT ' + e.message + ' ' + (e.stack || '')); }
+</script>
+</body></html>

@@ -1,0 +1,22 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/styles.css"></head>
+<body>
+<div id="app"></div>
+<script type="module">
+  window.addEventListener('error', e => document.body.setAttribute('data-err', 'ERR ' + e.message + ' @ ' + e.filename + ':' + e.lineno));
+  window.addEventListener('unhandledrejection', e => document.body.setAttribute('data-err', 'REJECT ' + (e.reason && (e.reason.message + ' ' + (e.reason.stack || '')))));
+  try {
+    localStorage.clear();
+    await import('/src/main.js');
+    await new Promise(r => setTimeout(r, 200));
+    // click create
+    [...document.querySelectorAll('button')].find(b => b.textContent.includes('Create franchise'))?.click();
+    await new Promise(r => setTimeout(r, 300));
+    const app = document.getElementById('app');
+    const savedCount = Object.keys(localStorage).filter(k => k.startsWith('overtime.saves')).length;
+    document.body.setAttribute('data-route-dash', app.innerHTML.includes('Your match') || app.innerHTML.includes('No fixture') || app.innerHTML.includes('Your franchise') ? '1' : app.innerHTML.includes('Next') ? '1' : '0');
+    document.body.setAttribute('data-nav', app.innerHTML.includes('League') && app.innerHTML.includes('Team') ? '1' : '0');
+    document.body.setAttribute('data-saved', String(savedCount));
+    document.body.setAttribute('data-len', String(app.innerHTML.length));
+  } catch (e) { document.body.setAttribute('data-err', 'IMPORT ' + e.message + ' ' + (e.stack || '')); }
+</script>
+</body></html>
